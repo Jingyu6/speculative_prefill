@@ -1,8 +1,7 @@
-from speculative_prefill.vllm_patch.executor.gpu_executor import (
-    PatchedGPUExecutor, PatchedGPUExecutorAsync)
+from speculative_prefill.vllm_patch.executor.gpu_executor import PatchedUniProcExecutor
 
 
 def patch_executor():
-    from vllm.executor import gpu_executor
-    gpu_executor.GPUExecutor = PatchedGPUExecutor
-    gpu_executor.GPUExecutorAsync = PatchedGPUExecutorAsync
+    # In vLLM 0.10.1.1, we need to patch UniProcExecutor to inject speculative workers
+    from vllm.executor import uniproc_executor
+    uniproc_executor.UniProcExecutor = PatchedUniProcExecutor
