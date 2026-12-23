@@ -8,7 +8,7 @@ import yaml
 
 @dataclass
 class SpecConfig:
-    keep_strategy: Optional[str]
+    keep_strategy: Optional[str] = None
     keep_kwargs: Optional[Dict[str, Any]] = None
     look_ahead_cnt: int = 8
     pool_kernel_size: Optional[int] = None
@@ -37,14 +37,14 @@ class SpecConfig:
         return cls(**used_data)
     
     def __post_init__(self):
-        assert self.keep_strategy in ["percentage"]
+        if self.keep_kwargs is None:
+            self.keep_kwargs = {}
 
         if self.keep_strategy is None:
             self.keep_strategy = "percentage"
-            self.keep_kwargs["percentage"] = 0.5
+            self.keep_kwargs.setdefault("percentage", 0.5)
 
-        if self.keep_kwargs is None:
-            self.keep_kwargs = {}
+        assert self.keep_strategy in ["percentage"]
 
 
 _SPEC_CONFIG: Optional[SpecConfig] = None
