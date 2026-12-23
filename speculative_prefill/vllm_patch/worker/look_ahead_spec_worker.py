@@ -34,8 +34,11 @@ def _forward_with_query_dump(
     q, k = self.rotary_emb(positions, q, k)
 
     if attn_metadata.num_prefills > 0:
-        query_buffer[layer_idx].append(
-            q[attn_metadata.seq_lens_tensor - 1, :])
+        # Queries are packed across prompts, so use cumulative query offsets.
+        last_query_indices = (
+            attn_metadata.query_start_loc[1:attn_metadata.num_prefills + 1] - 1
+        )
+        query_buffer[layer_idx].append(q[last_query_indices, :])
     else:
         query_buffer[layer_idx].append(q)
 
