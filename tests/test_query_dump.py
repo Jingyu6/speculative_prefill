@@ -71,6 +71,11 @@ class QueryDumpTests(unittest.TestCase):
         self.assertEqual(self.capture([4, 6], [4, 6], 2), [3.0, 9.0])
         self.assertEqual(self.capture([3, 3, 3], [3, 3, 3], 3), [2.0, 5.0, 8.0])
 
+    def test_prefill_query_lengths_can_be_shorter_than_sequence_lengths(self):
+        # Exercise the indexing with vLLM's separate sequence/query lengths.
+        # This does not require the worker to support chunked or cached prefill.
+        self.assertEqual(self.capture([10, 20], [2, 3], 2), [1.0, 4.0])
+
     def test_single_prefill(self):
         self.assertEqual(self.capture([4], [4], 1), [3.0])
 
