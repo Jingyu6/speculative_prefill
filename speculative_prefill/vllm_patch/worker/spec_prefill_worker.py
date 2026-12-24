@@ -91,7 +91,7 @@ class SpecPrefillWorker(LoraNotSupportedWorkerBase):
         self.base_model_worker.model_runner._builder_cls = \
             AugmentedModelInputForGPUBuilder
         
-        self.id_to_context_len: Dict[str, int] = {}      
+        self.context_lens_by_request: Dict[str, Dict[int, int]] = {}
     
     def init_device(self) -> None:
         # The base worker model is initialized first in case the spec
@@ -184,20 +184,24 @@ class SpecPrefillWorker(LoraNotSupportedWorkerBase):
         self, 
         execute_model_req: ExecuteModelRequest
     ) -> ExecuteModelRequest:
+        for request_id in execute_model_req.finished_requests_ids:
+            self.context_lens_by_request.pop(request_id, None)
+
         for metadata in execute_model_req.seq_group_metadata_list:
             assert len(metadata.seq_data) == 1
             request_id = metadata.request_id
             seq_id = metadata.get_first_seq_id()
-            id = f"{request_id}_{seq_id}"
             seq_data: AugmentedSequenceData = metadata.seq_data[seq_id]
 
-            if metadata.is_prompt:    
-                self.id_to_context_len[id] = seq_data.get_prompt_len()
+            if metadata.is_prompt:
+                context_lens = self.context_lens_by_request.setdefault(request_id, {})
+                context_lens[seq_id] = seq_data.get_prompt_len()
             else:
-                seq_data._context_len = self.id_to_context_len[id]
+                context_lens = self.context_lens_by_request[request_id]
+                seq_data._context_len = context_lens[seq_id]
                 metadata.seq_data[seq_id] = seq_data
                 # we decode every time
-                self.id_to_context_len[id] += 1
+                context_lens[seq_id] += 1
 
         return execute_model_req
 
