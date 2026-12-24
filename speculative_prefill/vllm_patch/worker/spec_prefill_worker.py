@@ -195,7 +195,7 @@ class SpecPrefillWorker(LoraNotSupportedWorkerBase):
 
             if metadata.is_prompt:
                 context_lens = self.context_lens_by_request.setdefault(request_id, {})
-                context_lens[seq_id] = seq_data.get_prompt_len()
+                context_lens[seq_id] = seq_data.get_len()
             else:
                 context_lens = self.context_lens_by_request[request_id]
                 seq_data._context_len = context_lens[seq_id]
