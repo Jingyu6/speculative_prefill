@@ -53,6 +53,26 @@ class SpecConfigTests(unittest.TestCase):
                     self.assertEqual(cfg.keep_strategy, "percentage")
                     self.assertEqual(cfg.keep_kwargs, {"percentage": 0.5})
 
+    def test_rejects_misspelled_keep_option(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "config.yaml"
+            path.write_text("keep_strategy: percentage\nkeep_kwargs: {percentages: 0.1}\n")
+            with self.assertRaisesRegex(ValueError, "percentages"):
+                SpecConfig.from_path(path)
+
+    def test_rejects_invalid_selection_values(self):
+        for key, value in (
+            ("percentage", -0.1), ("percentage", 0), ("percentage", 1.1),
+            ("percentage", True), ("percentage", ".5"), ("chunk", "false"),
+            ("chunk_size", 0), ("chunk_size", 1.5),
+        ):
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, key):
+                SpecConfig(keep_strategy="percentage", keep_kwargs={key: value})
+
+    def test_rejects_non_mapping_keep_options(self):
+        with self.assertRaisesRegex(ValueError, "keep_kwargs"):
+            SpecConfig(keep_kwargs=["percentage"])
+
     def test_existing_yaml_config(self):
         cfg = SpecConfig.from_path(ROOT / "configs/config_p1_full_lah8.yaml")
         self.assertEqual(cfg.keep_strategy, "percentage")
