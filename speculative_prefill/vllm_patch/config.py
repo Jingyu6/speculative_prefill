@@ -21,6 +21,8 @@ class SpecConfig:
 
         with open(config_path, 'r') as f:
             data = yaml.safe_load(f)
+        if data is None:
+            return cls()
         
         # Get the fields of the dataclass
         field_names = {f.name for f in fields(cls)}

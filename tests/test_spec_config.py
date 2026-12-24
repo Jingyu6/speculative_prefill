@@ -43,14 +43,15 @@ class SpecConfigTests(unittest.TestCase):
         self.assertEqual(cfg.keep_strategy, "percentage")
         self.assertEqual(cfg.keep_kwargs, {"percentage": 0.3})
 
-    def test_empty_mapping_uses_defaults(self):
+    def test_empty_yaml_uses_defaults(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "config.yaml"
-            path.write_text("{}\n")
-            cfg = SpecConfig.from_path(path)
-
-        self.assertEqual(cfg.keep_strategy, "percentage")
-        self.assertEqual(cfg.keep_kwargs, {"percentage": 0.5})
+            for contents in ("{}\n", "", "# defaults\n"):
+                with self.subTest(contents=contents):
+                    path.write_text(contents)
+                    cfg = SpecConfig.from_path(path)
+                    self.assertEqual(cfg.keep_strategy, "percentage")
+                    self.assertEqual(cfg.keep_kwargs, {"percentage": 0.5})
 
     def test_existing_yaml_config(self):
         cfg = SpecConfig.from_path(ROOT / "configs/config_p1_full_lah8.yaml")
