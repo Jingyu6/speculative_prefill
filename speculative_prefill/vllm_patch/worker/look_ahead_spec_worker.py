@@ -283,16 +283,13 @@ class LookAheadSpecWorker(Worker):
                 seq_id = metadata.get_first_seq_id()
                 seq_data = metadata.seq_data[seq_id]
                 
-                prompt_token_ids = seq_data._prompt_token_ids
-                output_token_ids = seq_data._output_token_ids
-                
-                new_seq_data = AugmentedSequenceData.from_seqs_and_pos_ids(
-                    prompt_token_ids=torch.LongTensor(prompt_token_ids)[cur_indices], 
-                    position_ids=cur_indices.tolist(), 
-                    output_token_ids=output_token_ids
-                )
-
-                metadata.seq_data[seq_id] = new_seq_data
+                # Recompute prefill includes generated tokens. Its indices refer
+                # to the entire sequence, so preserve it as vLLM scheduled it.
+                if seq_data.get_output_len() == 0:
+                    metadata.seq_data[seq_id] = AugmentedSequenceData.from_seqs_and_pos_ids(
+                        prompt_token_ids=torch.LongTensor(seq_data._prompt_token_ids)[cur_indices],
+                        position_ids=cur_indices.tolist(),
+                    )
 
             new_seq_group_metadata_list.append(metadata)
 
@@ -508,14 +505,9 @@ class LookAheadSpecWorker(Worker):
                 token_id = seq_output.output_token
                 token_logprob = seq_output.logprobs[token_id]
 
+                computed_tokens = seq.get_num_uncomputed_tokens() if itr == 0 else 1
                 seq.append_token_id(token_id, token_logprob.logprob)
-                if itr == 0:
-                    # prefill
-                    new_token = seq.get_prompt_len()
-                else:
-                    # decode
-                    new_token = 1
-                seq.update_num_computed_tokens(new_token)
+                seq.update_num_computed_tokens(computed_tokens)
 
     def _raise_if_unsupported(
         self,
