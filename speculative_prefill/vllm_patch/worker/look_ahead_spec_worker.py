@@ -352,12 +352,15 @@ class LookAheadSpecWorker(Worker):
             # smooth if we need to
             kernel_size = self.spec_config.pool_kernel_size
             if kernel_size:
+                context_len = attn.shape[-1]
                 attn = torch.nn.functional.avg_pool1d(
-                    attn, 
-                    kernel_size=kernel_size, 
+                    attn,
+                    kernel_size=kernel_size,
                     padding=kernel_size // 2,
-                    stride=1
+                    stride=1,
                 )
+                # Even windows add one output at the right padding boundary.
+                attn = attn[..., :context_len]
 
             # max over heads and layers
             attn = attn.max(0)[0]
